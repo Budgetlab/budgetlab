@@ -10,6 +10,11 @@
                                 <br>de l'économie,<br>des finances<br>et de la souveraineté<br> industrielle et numérique
                             </p>
                         </div>
+                        <div class="fr-header__navbar">
+                            <button class="fr-btn--menu fr-btn" data-fr-opened="false" aria-controls="header-menu-modal" aria-haspopup="menu" id="header-menu-button" title="Menu">
+                                Menu
+                            </button>
+                        </div>
                     </div>
                     <div class="fr-header__service">
                         <a href="/" title="Accueil - BudgetLab">
@@ -18,6 +23,33 @@
                         <p class="fr-header__service-tagline">Laboratoire d'innovation de la gestion financière publique</p>
                     </div>
                 </div>
+                <div class="fr-header__tools">
+                    <div class="fr-header__tools-links">
+                        <ul class="fr-btns-group">
+                            <% if agent_signed_in? %>
+                                <li>
+                                    <%= link_to "Mon profil", profil_path, class: "fr-btn fr-icon-account-line fr-btn--icon-left" %>
+                                </li>
+                                <li>
+                                    <%= button_to "Déconnexion", logout_path, method: :delete,
+                                                  class: "fr-btn fr-icon-logout-box-r-line fr-btn--icon-left",
+                                                  data: { turbo: false } %>
+                                </li>
+                            <% else %>
+                                <li>
+                                    <%= link_to "Connexion", login_path, class: "fr-btn fr-icon-account-line fr-btn--icon-left" %>
+                                </li>
+                            <% end %>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="fr-header__menu fr-modal" id="header-menu-modal" aria-labelledby="header-menu-button">
+        <div class="fr-container">
+            <button class="fr-btn--close fr-btn" aria-controls="header-menu-modal" title="Fermer">Fermer</button>
+            <div class="fr-header__menu-links">
             </div>
         </div>
     </div>

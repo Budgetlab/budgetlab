@@ -4,6 +4,25 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   root 'pages#index'
 
+  # Authentification ProConnect
+  get    '/login', to: 'sessions#new', as: :login
+  # Callback OIDC : le fournisseur redirige ici après authentification
+  match  '/auth/proconnect/callback', to: 'sessions#create', via: %i[get post], as: :proconnect_callback
+  get    '/auth/failure', to: 'sessions#failure'
+  # Déconnexion (RP-initiated logout vers ProConnect) et son callback
+  delete '/logout', to: 'sessions#destroy', as: :logout
+  get    '/auth/proconnect/logout/callback', to: 'sessions#logout_callback', as: :proconnect_logout_callback
+
+  # Profil de l'agent connecté ; la fiche d'un agent donné est /agents/:id (réservée aux admins)
+  get '/profil', to: 'agents#show', as: :profil
+
+  # Référentiels et agents (gestion réservée aux administrateurs budgetlab, cf. before_action)
+  resources :services, only: %i[create update destroy]
+  resources :roles, only: %i[create update destroy]
+  resources :agents, only: %i[show create] do
+    resources :habilitations, only: %i[create update]
+  end
+
   get '/mentions-legales', to: 'pages#mentions_legales'
   get '/donnees-personnelles', to: 'pages#donnees_personnelles'
   get '/accessibilite', to: 'pages#accessibilite'

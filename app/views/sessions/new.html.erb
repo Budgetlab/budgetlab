@@ -1,0 +1,27 @@
+<% content_for :title do %>Connexion - BudgetLab<% end %>
+
+<main role="main" id="content" class="containtAll">
+  <div class="fr-container fr-my-6w">
+    <div class="fr-grid-row fr-grid-row--center">
+      <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
+        <h1>Connexion</h1>
+        <p class="fr-text--lead">Connectez-vous à BudgetLab avec votre compte agent de l'État.</p>
+
+        <%= form_with url: "/auth/proconnect", method: :post, data: { turbo: false } do %>
+          <div class="fr-connect-group">
+            <button class="fr-connect" type="submit">
+              <span class="fr-connect__login">S'identifier avec</span>
+              <span class="fr-connect__brand">ProConnect</span>
+            </button>
+            <p>
+              <a href="https://www.proconnect.gouv.fr/" target="_blank" rel="noopener external"
+                 title="Qu'est-ce que ProConnect ? - nouvelle fenêtre">
+                Qu'est-ce que ProConnect &nbsp;?
+              </a>
+            </p>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</main>

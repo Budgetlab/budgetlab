@@ -21,6 +21,16 @@
 
   <body>
     <%= render 'layouts/header'%>
+    <% if flash.any? %>
+      <div class="fr-container fr-mt-2w">
+        <% flash.each do |type, message| %>
+          <% level = type.to_s == "notice" ? "success" : "error" %>
+          <div class="fr-alert fr-alert--<%= level %> fr-alert--sm fr-mb-2w" role="alert">
+            <p><%= message %></p>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
     <%= yield %>
     <%= render 'layouts/footer'%>
   </body>
