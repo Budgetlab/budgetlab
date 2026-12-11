@@ -14,6 +14,7 @@ class Habilitation < ApplicationRecord
   validate :role_matches_application
 
   scope :active, -> { where(active: true) }
+  scope :gestionnaire, -> { where(gestionnaire: true) }
 
   # Colonnes et associations filtrables dans le back-office (Ransack / ActiveAdmin)
   def self.ransackable_attributes(_auth_object = nil)

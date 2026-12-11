@@ -7,6 +7,16 @@ class ServicesController < ApplicationController
 
   PANEL = "tab-services-panel"
 
+  # Formulaire d'ajout chargé dans la modale (turbo_frame :modal). L'application est fixée.
+  def new
+    @service = Service.new(application: params[:application])
+  end
+
+  # Formulaire d'édition chargé dans la modale (turbo_frame :modal).
+  def edit
+    @service = Service.find(params[:id])
+  end
+
   def create
     service = Service.new(create_params)
     if service.save

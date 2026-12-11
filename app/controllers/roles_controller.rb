@@ -7,6 +7,16 @@ class RolesController < ApplicationController
 
   PANEL = "tab-roles-panel"
 
+  # Formulaire d'ajout chargé dans la modale (turbo_frame :modal). L'application est fixée.
+  def new
+    @role = Role.new(application: params[:application])
+  end
+
+  # Formulaire d'édition chargé dans la modale (turbo_frame :modal).
+  def edit
+    @role = Role.find(params[:id])
+  end
+
   def create
     role = Role.new(create_params)
     if role.save

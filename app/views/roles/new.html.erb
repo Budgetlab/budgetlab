@@ -1,0 +1,6 @@
+<%= turbo_frame_tag :modal do %>
+  <%= render "form", role: @role,
+        url: roles_path, method: :post,
+        title: "Ajouter un rôle sur #{@role.application}",
+        submit_label: "Ajouter" %>
+<% end %>

@@ -1,0 +1,4 @@
+<%= turbo_frame_tag :modal do %>
+  <%= render "form_edit", agent: @agent, habilitation: @habilitation,
+        services_by_app: @services_by_app, roles_by_app: @roles_by_app %>
+<% end %>

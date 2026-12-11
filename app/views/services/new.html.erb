@@ -1,0 +1,6 @@
+<%= turbo_frame_tag :modal do %>
+  <%= render "form", service: @service,
+        url: services_path, method: :post,
+        title: "Ajouter un service sur #{@service.application}",
+        submit_label: "Ajouter" %>
+<% end %>

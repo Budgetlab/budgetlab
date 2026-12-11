@@ -25,5 +25,11 @@ module Budgetlab
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # Localisation française (messages de validation, dates, etc.).
+    # Les traductions génériques sont fournies par la gem rails-i18n ;
+    # les noms de modèles/attributs sont dans config/locales/fr.yml.
+    config.i18n.default_locale = :fr
+    config.i18n.available_locales = %i[fr en]
   end
 end

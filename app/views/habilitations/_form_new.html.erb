@@ -1,0 +1,53 @@
+<%# Modale « Ajouter une habilitation », chargée dans le turbo_frame :modal. %>
+<%# locals : agent, hab_ref %>
+<div class="fr-container fr-container--fluid fr-container-md">
+  <div class="fr-grid-row fr-grid-row--center">
+    <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
+      <div class="fr-modal__body">
+        <div class="fr-modal__header">
+          <button type="button" class="fr-btn--close fr-btn" aria-controls="admin-modal" title="Fermer">Fermer</button>
+        </div>
+        <%= form_with url: agent_habilitations_path(agent), scope: :habilitation, method: :post,
+              data: { turbo: false, controller: "dependent-select",
+                      "dependent-select-services-value": hab_ref[:services],
+                      "dependent-select-roles-value": hab_ref[:roles] } do |f| %>
+          <div class="fr-modal__content">
+            <h1 id="modal-title" class="fr-modal__title">Ajouter une habilitation</h1>
+
+            <div class="fr-select-group">
+              <%= f.label :application, "Application", class: "fr-label", for: "hab-application" %>
+              <%= f.select :application, ApplicationRecord::APPLICATIONS,
+                    { prompt: "Choisir une application" },
+                    class: "fr-select", id: "hab-application", required: true,
+                    data: { "dependent-select-target": "app", action: "change->dependent-select#update" } %>
+            </div>
+
+            <div data-dependent-select-target="dependent" hidden>
+              <div class="fr-select-group" data-dependent-select-target="serviceGroup">
+                <%= f.label :service_id, "Service", class: "fr-label", for: "hab-service" %>
+                <%= f.select :service_id, [], {},
+                      class: "fr-select", id: "hab-service",
+                      data: { "dependent-select-target": "service" } %>
+              </div>
+              <div class="fr-select-group">
+                <%= f.label :role_id, "Rôle", class: "fr-label", for: "hab-role" %>
+                <%= f.select :role_id, [], {},
+                      class: "fr-select", id: "hab-role",
+                      data: { "dependent-select-target": "role" } %>
+              </div>
+              <div class="fr-checkbox-group">
+                <%= f.check_box :gestionnaire, id: "hab-gestionnaire" %>
+                <%= f.label :gestionnaire, "Gestionnaire des accès de ce service", class: "fr-label", for: "hab-gestionnaire" %>
+              </div>
+            </div>
+          </div>
+          <div class="fr-modal__footer">
+            <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
+              <%= f.submit "Ajouter l'habilitation", class: "fr-btn" %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

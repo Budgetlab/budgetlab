@@ -18,10 +18,10 @@ Rails.application.routes.draw do
   get '/profil', to: 'agents#show', as: :profil
 
   # Référentiels et agents (gestion réservée aux administrateurs budgetlab, cf. before_action)
-  resources :services, only: %i[create update destroy]
-  resources :roles, only: %i[create update destroy]
-  resources :agents, only: %i[show create] do
-    resources :habilitations, only: %i[create update]
+  resources :services, only: %i[new create edit update destroy]
+  resources :roles, only: %i[new create edit update destroy]
+  resources :agents, only: %i[new show create] do
+    resources :habilitations, only: %i[new create edit update]
   end
 
   get '/mentions-legales', to: 'pages#mentions_legales'

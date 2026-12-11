@@ -4,6 +4,19 @@
 class HabilitationsController < ApplicationController
   before_action :require_login
   before_action :require_admin
+  before_action :load_referentiels, only: %i[new edit]
+
+  # Formulaire d'ajout chargé dans la modale (turbo_frame :modal).
+  def new
+    @agent = Agent.find(params[:agent_id])
+    @habilitation = @agent.habilitations.new
+  end
+
+  # Formulaire d'édition chargé dans la modale (turbo_frame :modal). L'application est fixée.
+  def edit
+    @agent = Agent.find(params[:agent_id])
+    @habilitation = @agent.habilitations.find(params[:id])
+  end
 
   def create
     agent = Agent.find(params[:agent_id])
@@ -32,6 +45,17 @@ class HabilitationsController < ApplicationController
   end
 
   private
+
+  # Référentiels pour les modales : objets complets (selects pré-remplis de l'édition)
+  # et version compacte JSON pour le contrôleur Stimulus dependent-select (ajout).
+  def load_referentiels
+    @services_by_app = Service.order(:application, :libelle).group_by(&:application)
+    @roles_by_app = Role.order(:application, :code).group_by(&:application)
+    @hab_ref = {
+      services: @services_by_app.transform_values { |list| list.map { |s| { id: s.id, libelle: s.libelle } } },
+      roles: @roles_by_app.transform_values { |list| list.map { |r| { id: r.id, libelle: r.libelle } } }
+    }
+  end
 
   def update_notice(habilitation)
     if update_params.key?("active")

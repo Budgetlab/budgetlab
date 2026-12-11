@@ -10,8 +10,9 @@
           <nav role="navigation" class="fr-breadcrumb" aria-label="vous êtes ici :">
             <div class="fr-collapse">
               <ol class="fr-breadcrumb__list">
-                <li><a class="fr-breadcrumb__link" href="<%= profil_path %>">Mon profil</a></li>
-                <li><a class="fr-breadcrumb__link" aria-current="page"><%= @agent.display_name %></a></li>
+                <li>
+                  <a class="fr-breadcrumb__link" href="<%= profil_path %>"><span class="fr-icon-arrow-left-line fr-icon--xs" aria-hidden="true"></span>
+                    Retour à mon profil</a></li>
               </ol>
             </div>
           </nav>
@@ -34,16 +35,26 @@
         <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap">
           <h2 class="fr-h6 fr-mb-0"><%= @own_profile ? "Mes applications" : "Applications de l'agent" %></h2>
           <% if @can_manage %>
-            <button type="button" class="fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left" aria-controls="new-habilitation" data-fr-opened="false">
-              Ajouter une habilitation
-            </button>
+            <%= link_to "Ajouter une habilitation", new_agent_habilitation_path(@agent),
+                        class: "fr-btn fr-btn--sm fr-icon-add-line fr-btn--icon-left",
+                        aria: { controls: "admin-modal" }, data: { turbo_frame: "modal", fr_opened: false } %>
           <% end %>
         </div>
       </div>
-        <% if @habilitations.any? %>
+
+      <% if @can_manage %>
+        <%# Modale partagée (services / rôles / habilitations) : contenu chargé à la demande dans la frame. %>
+        <dialog id="admin-modal" class="fr-modal" aria-labelledby="modal-title" data-fr-concealing-backdrop="true">
+          <%= turbo_frame_tag :modal %>
+        </dialog>
+      <% end %>
+
+      <% if @habilitations.any? %>
+        <% if @own_profile %>
+          <%# Mon profil : une carte par application. %>
           <% @habilitations.each do |habilitation| %>
             <div class="fr-col-12 fr-col-lg-4">
-              <div style="<%= 'opacity:.5' unless habilitation.active %>">
+              <div>
                 <% if habilitation.application == "opera" %>
                   <div class="fr-card fr-enlarge-link">
                     <div class="fr-card__body">
@@ -57,6 +68,9 @@
                           <ul class="fr-tags-group">
                             <li><p class="fr-tag"><%= habilitation.service_libelle %></p></li>
                             <li><p class="fr-tag"><%= habilitation.role_libelle %></p></li>
+                            <% if habilitation.gestionnaire %>
+                              <li><p class="fr-tag">Gestionnaire</p></li>
+                            <% end %>
                           </ul>
                         </div>
                       </div>
@@ -81,6 +95,9 @@
                           <ul class="fr-tags-group">
                             <li><p class="fr-tag"><%= habilitation.service_libelle %></p></li>
                             <li><p class="fr-tag"><%= habilitation.role_libelle %></p></li>
+                            <% if habilitation.gestionnaire %>
+                              <li><p class="fr-tag">Gestionnaire</p></li>
+                            <% end %>
                           </ul>
                         </div>
                       </div>
@@ -105,6 +122,9 @@
                           <ul class="fr-tags-group">
                             <li><p class="fr-tag"><%= habilitation.service_libelle %></p></li>
                             <li><p class="fr-tag"><%= habilitation.role_libelle %></p></li>
+                            <% if habilitation.gestionnaire %>
+                              <li><p class="fr-tag">Gestionnaire</p></li>
+                            <% end %>
                           </ul>
                         </div>
                       </div>
@@ -118,144 +138,109 @@
                 <% end %>
               </div>
 
-              <% unless habilitation.active %>
-                <p class="fr-mt-1w fr-mb-0"><span class="fr-badge fr-badge--sm fr-badge--no-icon">Accès retiré</span></p>
-              <% end %>
-
               <% if @can_manage %>
                 <div class="fr-mt-1w" style="display:flex;gap:.5rem;flex-wrap:wrap">
-                  <% if habilitation.active %>
-                    <button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-edit-line fr-btn--icon-left" aria-controls="edit-hab-<%= habilitation.id %>" data-fr-opened="false">Modifier</button>
-                    <%= button_to "Retirer", agent_habilitation_path(@agent, habilitation), method: :patch,
-                          params: { habilitation: { active: false } },
-                          class: "fr-btn fr-btn--sm fr-btn--tertiary fr-icon-close-circle-line fr-btn--icon-left",
-                          form: { data: { turbo: false, confirm: "Retirer l'accès à #{habilitation.application} ?" } } %>
-                  <% else %>
-                    <%= button_to "Réactiver", agent_habilitation_path(@agent, habilitation), method: :patch,
-                          params: { habilitation: { active: true } },
-                          class: "fr-btn fr-btn--sm fr-icon-refresh-line fr-btn--icon-left",
-                          form: { data: { turbo: false } } %>
-                  <% end %>
+                  <%= link_to "Modifier", edit_agent_habilitation_path(@agent, habilitation),
+                              class: "fr-btn fr-btn--sm fr-btn--secondary fr-icon-edit-line fr-btn--icon-left",
+                              aria: { controls: "admin-modal" }, data: { turbo_frame: "modal", fr_opened: false } %>
+                  <%= button_to "Retirer", agent_habilitation_path(@agent, habilitation), method: :patch,
+                                params: { habilitation: { active: false } },
+                                class: "fr-btn fr-btn--sm fr-btn--tertiary fr-icon-close-circle-line fr-btn--icon-left",
+                                form: { data: { turbo: false, controller: "confirm",
+                                                "confirm-message-value": "Retirer l'accès à #{habilitation.application} ?",
+                                                action: "submit->confirm#check" } } %>
                 </div>
-
-                <% if habilitation.active %>
-                  <dialog id="edit-hab-<%= habilitation.id %>" class="fr-modal" aria-labelledby="edit-hab-<%= habilitation.id %>-title">
-                    <div class="fr-container fr-container--fluid fr-container-md">
-                      <div class="fr-grid-row fr-grid-row--center">
-                        <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
-                          <div class="fr-modal__body">
-                            <div class="fr-modal__header">
-                              <button type="button" class="fr-btn--close fr-btn" aria-controls="edit-hab-<%= habilitation.id %>" title="Fermer">Fermer</button>
-                            </div>
-                            <%= form_with url: agent_habilitation_path(@agent, habilitation), method: :patch, data: { turbo: false } do %>
-                              <div class="fr-modal__content">
-                                <h1 id="edit-hab-<%= habilitation.id %>-title" class="fr-modal__title">Modifier l'habilitation · <%= habilitation.application %></h1>
-
-                                <div class="fr-select-group">
-                                  <label class="fr-label" for="edit-hab-<%= habilitation.id %>-role">Rôle</label>
-                                  <select class="fr-select" id="edit-hab-<%= habilitation.id %>-role" name="habilitation[role_id]">
-                                    <% (@roles_by_app[habilitation.application] || []).each do |r| %>
-                                      <option value="<%= r.id %>" <%= "selected" if r.id == habilitation.role_id %>><%= r.libelle %></option>
-                                    <% end %>
-                                  </select>
-                                </div>
-
-                                <div class="fr-select-group">
-                                  <label class="fr-label" for="edit-hab-<%= habilitation.id %>-service">Service</label>
-                                  <select class="fr-select" id="edit-hab-<%= habilitation.id %>-service" name="habilitation[service_id]">
-                                    <option value="">—</option>
-                                    <% (@services_by_app[habilitation.application] || []).each do |s| %>
-                                      <option value="<%= s.id %>" <%= "selected" if s.id == habilitation.service_id %>><%= s.libelle %></option>
-                                    <% end %>
-                                  </select>
-                                </div>
-
-                                <div class="fr-checkbox-group">
-                                  <input type="hidden" name="habilitation[gestionnaire]" value="0">
-                                  <input type="checkbox" id="edit-hab-<%= habilitation.id %>-gest" name="habilitation[gestionnaire]" value="1" <%= "checked" if habilitation.gestionnaire %>>
-                                  <label class="fr-label" for="edit-hab-<%= habilitation.id %>-gest">Gestionnaire de ce service</label>
-                                </div>
-                              </div>
-                              <div class="fr-modal__footer">
-                                <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
-                                  <button type="submit" class="fr-btn">Enregistrer</button>
-                                </div>
-                              </div>
-                            <% end %>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </dialog>
-                <% end %>
               <% end %>
             </div>
           <% end %>
         <% else %>
-          <div class="fr-callout">
-            <p class="fr-callout__text">
-              <% if @own_profile %>
-                Vous n'avez pas encore d'habilitation. Contactez un gestionnaire ou un administrateur
-                pour obtenir un accès à une application.
-              <% else %>
-                Cet agent n'a pas encore d'habilitation.
-              <% end %>
-            </p>
+          <%# Fiche d'un autre agent (admin) : tableau détaillé des habilitations. %>
+          <div class="fr-col-12">
+            <div class="fr-table fr-table--bordered">
+              <table>
+                <caption class="fr-sr-only">Habilitations de l'agent</caption>
+                <thead>
+                <tr>
+                  <th scope="col">Application</th>
+                  <th scope="col">Service</th>
+                  <th scope="col">Rôle</th>
+                  <th scope="col">Gestionnaire</th>
+                  <th scope="col">Statut</th>
+                  <th scope="col">Créé par</th>
+                  <th scope="col">Créé le</th>
+                  <th scope="col"><span class="fr-sr-only">Actions</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <% @habilitations.each do |habilitation| %>
+                  <tr>
+                    <td><%= habilitation.application %></td>
+                    <td><%= habilitation.service_libelle %></td>
+                    <td><%= habilitation.role_libelle %></td>
+                    <td><%= habilitation.gestionnaire ? "Oui" : "Non" %></td>
+                    <td>
+                      <% if habilitation.active %>
+                        <span class="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon">Actif</span>
+                      <% else %>
+                        <span class="fr-badge fr-badge--sm fr-badge--no-icon">Inactif</span>
+                      <% end %>
+                    </td>
+                    <td>
+                      <% if habilitation.granted_by %>
+                        <%= link_to habilitation.granted_by.display_name, agent_path(habilitation.granted_by), class: "fr-link fr-link--sm" %>
+                      <% else %>
+                        —
+                      <% end %>
+                    </td>
+                    <td><%= habilitation.created_at.strftime("%d/%m/%Y") %></td>
+                    <td>
+                      <div style="display:flex;gap:.25rem;align-items:center">
+                        <% if habilitation.active %>
+                          <%= link_to edit_agent_habilitation_path(@agent, habilitation),
+                                      class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line",
+                                      title: "Modifier", aria: { controls: "admin-modal" },
+                                      data: { turbo_frame: "modal", fr_opened: false } do %>
+                            <span class="fr-sr-only">Modifier l'habilitation <%= habilitation.application %></span>
+                          <% end %>
+                          <%= button_to agent_habilitation_path(@agent, habilitation), method: :patch,
+                                        params: { habilitation: { active: false } },
+                                        class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-close-circle-line",
+                                        title: "Retirer",
+                                        form: { data: { turbo: false, controller: "confirm",
+                                                        "confirm-message-value": "Retirer l'accès à #{habilitation.application} ?",
+                                                        action: "submit->confirm#check" } } do %>
+                            <span class="fr-sr-only">Retirer l'accès</span>
+                          <% end %>
+                        <% else %>
+                          <%= button_to agent_habilitation_path(@agent, habilitation), method: :patch,
+                                        params: { habilitation: { active: true } },
+                                        class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-refresh-line",
+                                        title: "Réactiver",
+                                        form: { data: { turbo: false } } do %>
+                            <span class="fr-sr-only">Réactiver l'accès</span>
+                          <% end %>
+                        <% end %>
+                      </div>
+                    </td>
+                  </tr>
+                <% end %>
+                </tbody>
+              </table>
+            </div>
           </div>
         <% end %>
-
-        <% if @can_manage %>
-          <dialog id="new-habilitation" class="fr-modal" aria-labelledby="new-habilitation-title">
-            <div class="fr-container fr-container--fluid fr-container-md">
-              <div class="fr-grid-row fr-grid-row--center">
-                <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
-                  <div class="fr-modal__body">
-                    <div class="fr-modal__header">
-                      <button type="button" class="fr-btn--close fr-btn" aria-controls="new-habilitation" title="Fermer">Fermer</button>
-                    </div>
-                    <%= form_with url: agent_habilitations_path(@agent), method: :post, data: { turbo: false } do %>
-                      <div class="fr-modal__content">
-                        <h1 id="new-habilitation-title" class="fr-modal__title">Ajouter une habilitation</h1>
-
-                        <div class="fr-select-group">
-                          <label class="fr-label" for="hab2_application">Application</label>
-                          <select class="fr-select" name="habilitation[application]" id="hab2_application" data-agent-app required>
-                            <option value="" selected disabled>Choisir une application…</option>
-                            <% ApplicationRecord::APPLICATIONS.each do |a| %>
-                              <option value="<%= a %>"><%= a %></option>
-                            <% end %>
-                          </select>
-                        </div>
-
-                        <div data-agent-dependent hidden>
-                          <div class="fr-select-group" data-agent-service-group>
-                            <label class="fr-label" for="hab2_service">Service</label>
-                            <select class="fr-select" name="habilitation[service_id]" id="hab2_service" data-agent-service>
-                              <option value="">—</option>
-                            </select>
-                          </div>
-                          <div class="fr-select-group">
-                            <label class="fr-label" for="hab2_role">Rôle</label>
-                            <select class="fr-select" name="habilitation[role_id]" id="hab2_role" data-agent-role></select>
-                          </div>
-                          <div class="fr-checkbox-group">
-                            <input type="checkbox" name="habilitation[gestionnaire]" value="1" id="hab2_gestionnaire">
-                            <label class="fr-label" for="hab2_gestionnaire">Gestionnaire de ce service</label>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="fr-modal__footer">
-                        <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
-                          <button type="submit" class="fr-btn">Ajouter l'habilitation</button>
-                        </div>
-                      </div>
-                    <% end %>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </dialog>
-        <% end %>
+      <% else %>
+        <div class="fr-callout">
+          <p class="fr-callout__text">
+            <% if @own_profile %>
+              Vous n'avez pas d'habilitation. Contactez un gestionnaire ou un administrateur
+              pour obtenir un accès à une application.
+            <% else %>
+              Cet agent n'a pas d'habilitation.
+            <% end %>
+          </p>
+        </div>
+      <% end %>
 
     </div>
 
@@ -265,7 +250,7 @@
         <div class="fr-col-12">
           <h2 class="fr-h6">Administration</h2>
 
-          <div class="fr-tabs">
+          <div class="fr-tabs" data-controller="tab-anchor">
             <ul class="fr-tabs__list" role="tablist" aria-label="Administration">
               <li role="presentation">
                 <button id="tab-agents" class="fr-tabs__tab" tabindex="0" role="tab" aria-selected="true" aria-controls="tab-agents-panel">Agents</button>
@@ -281,9 +266,9 @@
             <!-- Onglet 1 : Agents -->
             <div id="tab-agents-panel" class="fr-tabs__panel fr-tabs__panel--selected" role="tabpanel" aria-labelledby="tab-agents" tabindex="0">
               <div class="fr-mb-2w">
-                <button type="button" class="fr-btn fr-icon-add-line fr-btn--icon-left" aria-controls="new-agent" data-fr-opened="false">
-                  Ajouter un agent
-                </button>
+                <%= link_to "Ajouter un agent", new_agent_path,
+                      class: "fr-btn fr-icon-add-line fr-btn--icon-left",
+                      aria: { controls: "admin-modal" }, data: { turbo_frame: "modal", fr_opened: false } %>
               </div>
               <div class="fr-table fr-table--bordered">
                 <table>
@@ -335,79 +320,6 @@
                 </table>
               </div>
 
-              <dialog id="new-agent" class="fr-modal" aria-labelledby="new-agent-title">
-                <div class="fr-container fr-container--fluid fr-container-md">
-                  <div class="fr-grid-row fr-grid-row--center">
-                    <div class="fr-col-12 fr-col-md-10 fr-col-lg-8">
-                      <div class="fr-modal__body">
-                        <div class="fr-modal__header">
-                          <button type="button" class="fr-btn--close fr-btn" aria-controls="new-agent" title="Fermer">Fermer</button>
-                        </div>
-                        <%= form_with url: agents_path, method: :post, data: { turbo: false } do |f| %>
-                          <div class="fr-modal__content">
-                            <h1 id="new-agent-title" class="fr-modal__title">Ajouter un agent</h1>
-                            <p class="fr-hint-text">Si l'agent n'existe pas encore, il est créé avec le statut « En attente » ; son identité se remplit à sa première connexion ProConnect (rapprochement par courriel).</p>
-
-                            <div class="fr-input-group">
-                              <label class="fr-label" for="agent_email">Courriel professionnel</label>
-                              <input class="fr-input" type="email" name="agent[email]" id="agent_email" required>
-                            </div>
-                            <div class="fr-grid-row fr-grid-row--gutters">
-                              <div class="fr-col-12 fr-col-md-6">
-                                <div class="fr-input-group">
-                                  <label class="fr-label" for="agent_given_name">Prénom <span class="fr-hint-text">(facultatif)</span></label>
-                                  <input class="fr-input" type="text" name="agent[given_name]" id="agent_given_name">
-                                </div>
-                              </div>
-                              <div class="fr-col-12 fr-col-md-6">
-                                <div class="fr-input-group">
-                                  <label class="fr-label" for="agent_usual_name">Nom <span class="fr-hint-text">(facultatif)</span></label>
-                                  <input class="fr-input" type="text" name="agent[usual_name]" id="agent_usual_name">
-                                </div>
-                              </div>
-                            </div>
-
-                            <hr class="fr-mt-2w fr-pb-1w">
-                            <h2 class="fr-h6 fr-mb-1w">Habilitation <span class="fr-hint-text">(facultative)</span></h2>
-
-                            <div class="fr-select-group">
-                              <label class="fr-label" for="hab_application">Application</label>
-                              <select class="fr-select" name="habilitation[application]" id="hab_application" data-agent-app>
-                                <option value="">— Aucune —</option>
-                                <% ApplicationRecord::APPLICATIONS.each do |a| %>
-                                  <option value="<%= a %>"><%= a %></option>
-                                <% end %>
-                              </select>
-                            </div>
-
-                            <div data-agent-dependent hidden>
-                              <div class="fr-select-group" data-agent-service-group>
-                                <label class="fr-label" for="hab_service">Service</label>
-                                <select class="fr-select" name="habilitation[service_id]" id="hab_service" data-agent-service>
-                                  <option value="">—</option>
-                                </select>
-                              </div>
-                              <div class="fr-select-group">
-                                <label class="fr-label" for="hab_role">Rôle</label>
-                                <select class="fr-select" name="habilitation[role_id]" id="hab_role" data-agent-role></select>
-                              </div>
-                              <div class="fr-checkbox-group">
-                                <input type="checkbox" name="habilitation[gestionnaire]" value="1" id="hab_gestionnaire">
-                                <label class="fr-label" for="hab_gestionnaire">Gestionnaire de ce service</label>
-                              </div>
-                            </div>
-                          </div>
-                          <div class="fr-modal__footer">
-                            <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
-                              <%= f.submit "Enregistrer l'agent", class: "fr-btn" %>
-                            </div>
-                          </div>
-                        <% end %>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </dialog>
             </div>
 
             <!-- Onglet 2 : Services par application -->
@@ -425,7 +337,7 @@
                           <thead>
                           <tr>
                             <th scope="col">Service</th>
-                            <th scope="col">Agents</th>
+                            <th scope="col">Agents actifs</th>
                             <th scope="col"><span class="fr-sr-only">Actions</span></th>
                           </tr>
                           </thead>
@@ -436,14 +348,19 @@
                               <td><%= @active_hab_by_service[service.id] || 0 %></td>
                               <td>
                                 <div style="display:flex;gap:.25rem;align-items:center">
-                                  <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line" title="Modifier" aria-controls="edit-service-<%= service.id %>" data-fr-opened="false">
+                                  <%= link_to edit_service_path(service),
+                                              class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line",
+                                              title: "Modifier", aria: { controls: "admin-modal" },
+                                              data: { turbo_frame: "modal", fr_opened: false } do %>
                                     <span class="fr-sr-only">Modifier le service <%= service.libelle %></span>
-                                  </button>
+                                  <% end %>
                                   <% if (@active_hab_by_service[service.id] || 0).zero? %>
                                     <%= button_to service_path(service), method: :delete,
                                                   class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line",
                                                   title: "Supprimer",
-                                                  form: { data: { turbo: false, confirm: "Supprimer le service « #{service.libelle} » ?" } } do %>
+                                                  form: { data: { turbo: false, controller: "confirm",
+                                                                  "confirm-message-value": "Supprimer le service « #{service.libelle} » ?",
+                                                                  action: "submit->confirm#check" } } do %>
                                       <span class="fr-sr-only">Supprimer</span>
                                     <% end %>
                                   <% end %>
@@ -455,75 +372,13 @@
                         </table>
                       </div>
 
-                      <%# Modales d'édition (une par service) %>
-                      <% services.each do |service| %>
-                        <dialog id="edit-service-<%= service.id %>" class="fr-modal" aria-labelledby="edit-service-<%= service.id %>-title">
-                          <div class="fr-container fr-container--fluid fr-container-md">
-                            <div class="fr-grid-row fr-grid-row--center">
-                              <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
-                                <div class="fr-modal__body">
-                                  <div class="fr-modal__header">
-                                    <button type="button" class="fr-btn--close fr-btn" aria-controls="edit-service-<%= service.id %>" title="Fermer">Fermer</button>
-                                  </div>
-                                  <%= form_with model: service, method: :patch, data: { turbo: false } do |f| %>
-                                    <div class="fr-modal__content">
-                                      <h1 id="edit-service-<%= service.id %>-title" class="fr-modal__title">Modifier le
-                                        service</h1>
-                                      <div class="fr-input-group">
-                                        <%= f.label :libelle, "Libellé", class: "fr-label" %>
-                                        <%= f.text_field :libelle, class: "fr-input" %>
-                                      </div>
-                                      <p class="fr-hint-text fr-mb-0">Application :
-                                        <strong><%= service.application %></strong> (non modifiable)</p>
-                                    </div>
-                                    <div class="fr-modal__footer">
-                                      <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
-                                        <%= f.submit "Enregistrer", class: "fr-btn" %>
-                                      </div>
-                                    </div>
-                                  <% end %>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </dialog>
-                      <% end %>
                     <% else %>
                       <p class="fr-text--sm fr-text-mention--grey fr-mb-1w">Aucun service pour cette application.</p>
                     <% end %>
 
-                    <button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left fr-mb-3w" aria-controls="new-service-<%= app %>" data-fr-opened="false">
-                      Ajouter un service
-                    </button>
-
-                    <dialog id="new-service-<%= app %>" class="fr-modal" aria-labelledby="new-service-<%= app %>-title">
-                      <div class="fr-container fr-container--fluid fr-container-md">
-                        <div class="fr-grid-row fr-grid-row--center">
-                          <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
-                            <div class="fr-modal__body">
-                              <div class="fr-modal__header">
-                                <button type="button" class="fr-btn--close fr-btn" aria-controls="new-service-<%= app %>" title="Fermer">Fermer</button>
-                              </div>
-                              <%= form_with url: services_path, scope: :service, method: :post, data: { turbo: false } do |f| %>
-                                <%= f.hidden_field :application, value: app %>
-                                <div class="fr-modal__content">
-                                  <h1 id="new-service-<%= app %>-title" class="fr-modal__title">Ajouter un service sur <%= app %></h1>
-                                  <div class="fr-input-group">
-                                    <%= f.label :libelle, "Libellé", class: "fr-label" %>
-                                    <%= f.text_field :libelle, class: "fr-input" %>
-                                  </div>
-                                </div>
-                                <div class="fr-modal__footer">
-                                  <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
-                                    <%= f.submit "Ajouter", class: "fr-btn" %>
-                                  </div>
-                                </div>
-                              <% end %>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </dialog>
+                    <%= link_to "Ajouter un service", new_service_path(application: app),
+                                class: "fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left fr-mb-3w",
+                                aria: { controls: "admin-modal" }, data: { turbo_frame: "modal", fr_opened: false } %>
 
                   </div>
                 <% end %>
@@ -557,14 +412,19 @@
                               <td><%= @active_hab_by_role[role.id] || 0 %></td>
                               <td>
                                 <div style="display:flex;gap:.25rem;align-items:center">
-                                  <button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line" title="Modifier" aria-controls="edit-role-<%= role.id %>" data-fr-opened="false">
+                                  <%= link_to edit_role_path(role),
+                                              class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-edit-line",
+                                              title: "Modifier", aria: { controls: "admin-modal" },
+                                              data: { turbo_frame: "modal", fr_opened: false } do %>
                                     <span class="fr-sr-only">Modifier le rôle <%= role.libelle %></span>
-                                  </button>
+                                  <% end %>
                                   <% if (@active_hab_by_role[role.id] || 0).zero? %>
                                     <%= button_to role_path(role), method: :delete,
                                                   class: "fr-btn fr-btn--sm fr-btn--tertiary-no-outline fr-icon-delete-line",
                                                   title: "Supprimer",
-                                                  form: { data: { turbo: false, confirm: "Supprimer le rôle « #{role.libelle} » ?" } } do %>
+                                                  form: { data: { turbo: false, controller: "confirm",
+                                                                  "confirm-message-value": "Supprimer le rôle « #{role.libelle} » ?",
+                                                                  action: "submit->confirm#check" } } do %>
                                       <span class="fr-sr-only">Supprimer</span>
                                     <% end %>
                                   <% end %>
@@ -576,81 +436,13 @@
                         </table>
                       </div>
 
-                      <%# Modales d'édition (une par rôle) %>
-                      <% roles.each do |role| %>
-                        <dialog id="edit-role-<%= role.id %>" class="fr-modal" aria-labelledby="edit-role-<%= role.id %>-title">
-                          <div class="fr-container fr-container--fluid fr-container-md">
-                            <div class="fr-grid-row fr-grid-row--center">
-                              <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
-                                <div class="fr-modal__body">
-                                  <div class="fr-modal__header">
-                                    <button type="button" class="fr-btn--close fr-btn" aria-controls="edit-role-<%= role.id %>" title="Fermer">Fermer</button>
-                                  </div>
-                                  <%= form_with model: role, method: :patch, data: { turbo: false } do |f| %>
-                                    <div class="fr-modal__content">
-                                      <h1 id="edit-role-<%= role.id %>-title" class="fr-modal__title">Modifier le
-                                        rôle</h1>
-                                      <div class="fr-input-group">
-                                        <%= f.label :libelle, "Libellé", class: "fr-label" %>
-                                        <%= f.text_field :libelle, class: "fr-input" %>
-                                      </div>
-                                      <p class="fr-hint-text fr-mb-0">Application :
-                                        <strong><%= role.application %></strong> · Code : <code><%= role.code %></code>
-                                        (non modifiables)</p>
-                                    </div>
-                                    <div class="fr-modal__footer">
-                                      <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
-                                        <%= f.submit "Enregistrer", class: "fr-btn" %>
-                                      </div>
-                                    </div>
-                                  <% end %>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </dialog>
-                      <% end %>
                     <% else %>
                       <p class="fr-text--sm fr-text-mention--grey fr-mb-1w">Aucun rôle pour cette application.</p>
                     <% end %>
 
-                    <button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left fr-mb-3w" aria-controls="new-role-<%= app %>" data-fr-opened="false">
-                      Ajouter un rôle
-                    </button>
-
-                    <dialog id="new-role-<%= app %>" class="fr-modal" aria-labelledby="new-role-<%= app %>-title">
-                      <div class="fr-container fr-container--fluid fr-container-md">
-                        <div class="fr-grid-row fr-grid-row--center">
-                          <div class="fr-col-12 fr-col-md-8 fr-col-lg-6">
-                            <div class="fr-modal__body">
-                              <div class="fr-modal__header">
-                                <button type="button" class="fr-btn--close fr-btn" aria-controls="new-role-<%= app %>" title="Fermer">Fermer</button>
-                              </div>
-                              <%= form_with url: roles_path, scope: :role, method: :post, data: { turbo: false } do |f| %>
-                                <%= f.hidden_field :application, value: app %>
-                                <div class="fr-modal__content">
-                                  <h1 id="new-role-<%= app %>-title" class="fr-modal__title">Ajouter un rôle sur <%= app %></h1>
-                                  <div class="fr-input-group">
-                                    <%= f.label :code, "Code", class: "fr-label" %>
-                                    <span class="fr-hint-text">Identifiant stable, non modifiable ensuite (ex. valideur).</span>
-                                    <%= f.text_field :code, class: "fr-input" %>
-                                  </div>
-                                  <div class="fr-input-group">
-                                    <%= f.label :libelle, "Libellé", class: "fr-label" %>
-                                    <%= f.text_field :libelle, class: "fr-input" %>
-                                  </div>
-                                </div>
-                                <div class="fr-modal__footer">
-                                  <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
-                                    <%= f.submit "Ajouter", class: "fr-btn" %>
-                                  </div>
-                                </div>
-                              <% end %>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </dialog>
+                    <%= link_to "Ajouter un rôle", new_role_path(application: app),
+                                class: "fr-btn fr-btn--sm fr-btn--secondary fr-icon-add-line fr-btn--icon-left fr-mb-3w",
+                                aria: { controls: "admin-modal" }, data: { turbo_frame: "modal", fr_opened: false } %>
                   </div>
                 <% end %>
               </div>
@@ -658,58 +450,6 @@
           </div>
         </div>
       </div>
-    <% end %>
-
-    <% if @can_manage %>
-      <%= javascript_tag nonce: true do %>
-        (function () {
-        // Rouvre l'onglet correspondant à l'ancre de l'URL (#tab-...-panel) après un redirect.
-        window.setTimeout(function () {
-        var hash = window.location.hash;
-        if (!hash) return;
-        var panel = document.querySelector(hash);
-        if (!panel || !panel.classList.contains("fr-tabs__panel")) return;
-        var btn = document.getElementById(panel.getAttribute("aria-labelledby"));
-        if (btn) btn.click();
-        }, 300);
-
-        // Confirmation avant suppression.
-        document.querySelectorAll("form[data-confirm]").forEach(function (f) {
-        f.addEventListener("submit", function (e) {
-        if (!window.confirm(f.getAttribute("data-confirm"))) e.preventDefault();
-        });
-        });
-
-        // Modales d'habilitation : service/rôle/gestionnaire dépendants de l'application.
-        var refData = {
-          services: <%= raw @services_by_app.transform_values { |arr| arr.map { |s| { id: s.id, libelle: s.libelle } } }.to_json %>,
-          roles: <%= raw @roles_by_app.transform_values { |arr| arr.map { |r| { id: r.id, libelle: r.libelle } } }.to_json %>
-        };
-        var fill = function (sel, items, blank) {
-          sel.innerHTML = "";
-          if (blank) { var o = document.createElement("option"); o.value = ""; o.textContent = "—"; sel.appendChild(o); }
-          (items || []).forEach(function (it) {
-            var opt = document.createElement("option"); opt.value = it.id; opt.textContent = it.libelle; sel.appendChild(opt);
-          });
-        };
-        document.querySelectorAll("[data-agent-app]").forEach(function (appSel) {
-          var scope = appSel.closest("form") || document;
-          var dep = scope.querySelector("[data-agent-dependent]");
-          var svcGroup = scope.querySelector("[data-agent-service-group]");
-          var svcSel = scope.querySelector("[data-agent-service]");
-          var roleSel = scope.querySelector("[data-agent-role]");
-          appSel.addEventListener("change", function () {
-            var app = appSel.value;
-            if (!app) { dep.hidden = true; return; }
-            dep.hidden = false;
-            var svcs = (refData.services || {})[app] || [];
-            fill(svcSel, svcs, true);
-            svcGroup.hidden = svcs.length === 0; // budgetlab : pas de service
-            fill(roleSel, (refData.roles || {})[app] || [], false);
-          });
-        });
-        })();
-      <% end %>
     <% end %>
 
   </div>

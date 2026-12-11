@@ -4,9 +4,20 @@
 # réservée aux admins) et création d'un agent.
 class AgentsController < ApplicationController
   before_action :require_login
-  before_action :require_admin, only: :create
+  before_action :require_admin, only: %i[new create]
 
   PANEL = "tab-agents-panel"
+
+  # Formulaire d'ajout d'agent chargé dans la modale (turbo_frame :modal).
+  def new
+    @agent = Agent.new
+    @hab_ref = {
+      services: Service.order(:application, :libelle).group_by(&:application)
+                       .transform_values { |list| list.map { |s| { id: s.id, libelle: s.libelle } } },
+      roles: Role.order(:application, :code).group_by(&:application)
+                 .transform_values { |list| list.map { |r| { id: r.id, libelle: r.libelle } } }
+    }
+  end
 
   def show
     @agent =
@@ -24,20 +35,20 @@ class AgentsController < ApplicationController
     @can_manage = current_agent.admin?
 
     # Bloc « Mes applications » : habilitations hors budgetlab (le portail lui-même).
-    # Un admin voit aussi les accès retirés (affichés grisés) ; un agent ne voit que les actifs.
+    # Les accès retirés ne sont affichés que sur la fiche d'un AUTRE agent (tableau de gestion) ;
+    # sur son propre profil (cartes) comme pour un agent non-admin, on ne montre que les actifs.
     habilitations = @agent.habilitations.where.not(application: "budgetlab")
-    habilitations = habilitations.active unless @can_manage
+                          .includes(:role, :service, :granted_by)
+    show_inactive = @can_manage && !@own_profile
+    habilitations = habilitations.active unless show_inactive
     @habilitations = habilitations.order(:application)
-
-    if @can_manage
-      # Référentiels nécessaires à la modale « Ajouter une habilitation ».
-      @services_by_app = Service.order(:application, :libelle).group_by(&:application)
-      @roles_by_app = Role.order(:application, :code).group_by(&:application)
-    end
 
     # Console d'admin (annuaire, services, rôles) : uniquement sur son propre profil d'admin.
     @admin_console = @can_manage && @own_profile
     if @admin_console
+      # Référentiels pour les onglets Services / Rôles.
+      @services_by_app = Service.order(:application, :libelle).group_by(&:application)
+      @roles_by_app = Role.order(:application, :code).group_by(&:application)
       @agents = Agent.includes(:habilitations).order(:usual_name, :email)
       # Nombre d'habilitations actives par service / par rôle (clé = id).
       @active_hab_by_service = Habilitation.active.where.not(service_id: nil).group(:service_id).count

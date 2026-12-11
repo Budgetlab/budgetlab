@@ -1,0 +1,82 @@
+<%# Modale « Ajouter un agent » (avec habilitation facultative), chargée dans le turbo_frame :modal. %>
+<%# locals : hab_ref %>
+<div class="fr-container fr-container--fluid fr-container-md">
+  <div class="fr-grid-row fr-grid-row--center">
+    <div class="fr-col-12 fr-col-md-10 fr-col-lg-8">
+      <div class="fr-modal__body">
+        <div class="fr-modal__header">
+          <button type="button" class="fr-btn--close fr-btn" aria-controls="admin-modal" title="Fermer">Fermer</button>
+        </div>
+        <%= form_with url: agents_path, method: :post,
+              data: { turbo: false, controller: "dependent-select",
+                      "dependent-select-services-value": hab_ref[:services],
+                      "dependent-select-roles-value": hab_ref[:roles] } do |f| %>
+          <div class="fr-modal__content">
+            <h1 id="modal-title" class="fr-modal__title">Ajouter un agent</h1>
+            <p class="fr-hint-text">Si l'agent n'existe pas encore, il est créé avec le statut « En
+              attente » ; son identité se remplit à sa première connexion ProConnect (rapprochement par
+              courriel).</p>
+
+            <div class="fr-input-group">
+              <label class="fr-label" for="agent_email">Courriel professionnel</label>
+              <input class="fr-input" type="email" name="agent[email]" id="agent_email" required>
+            </div>
+            <div class="fr-grid-row fr-grid-row--gutters">
+              <div class="fr-col-12 fr-col-md-6">
+                <div class="fr-input-group">
+                  <label class="fr-label" for="agent_given_name">Prénom
+                    <span class="fr-hint-text">(facultatif)</span></label>
+                  <input class="fr-input" type="text" name="agent[given_name]" id="agent_given_name">
+                </div>
+              </div>
+              <div class="fr-col-12 fr-col-md-6">
+                <div class="fr-input-group">
+                  <label class="fr-label" for="agent_usual_name">Nom
+                    <span class="fr-hint-text">(facultatif)</span></label>
+                  <input class="fr-input" type="text" name="agent[usual_name]" id="agent_usual_name">
+                </div>
+              </div>
+            </div>
+
+            <hr class="fr-mt-2w fr-pb-1w">
+            <h2 class="fr-h6 fr-mb-1w">Habilitation <span class="fr-hint-text">(facultative)</span></h2>
+
+            <%= fields :habilitation do |hf| %>
+              <div class="fr-select-group">
+                <%= hf.label :application, "Application", class: "fr-label", for: "hab_application" %>
+                <%= hf.select :application, ApplicationRecord::APPLICATIONS,
+                              { include_blank: "— Aucune —" },
+                              class: "fr-select", id: "hab_application",
+                              data: { "dependent-select-target": "app", action: "change->dependent-select#update" } %>
+              </div>
+
+              <div data-dependent-select-target="dependent" hidden>
+                <div class="fr-select-group" data-dependent-select-target="serviceGroup">
+                  <%= hf.label :service_id, "Service", class: "fr-label", for: "hab_service" %>
+                  <%= hf.select :service_id, [], {},
+                                class: "fr-select", id: "hab_service",
+                                data: { "dependent-select-target": "service" } %>
+                </div>
+                <div class="fr-select-group">
+                  <%= hf.label :role_id, "Rôle", class: "fr-label", for: "hab_role" %>
+                  <%= hf.select :role_id, [], {},
+                                class: "fr-select", id: "hab_role",
+                                data: { "dependent-select-target": "role" } %>
+                </div>
+                <div class="fr-checkbox-group">
+                  <%= hf.check_box :gestionnaire, id: "hab_gestionnaire" %>
+                  <%= hf.label :gestionnaire, "Gestionnaire de ce service", class: "fr-label", for: "hab_gestionnaire" %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+          <div class="fr-modal__footer">
+            <div class="fr-btns-group fr-btns-group--right fr-btns-group--inline-reverse fr-btns-group--inline-lg">
+              <%= f.submit "Enregistrer l'agent", class: "fr-btn" %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

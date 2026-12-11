@@ -1,0 +1,6 @@
+<%= turbo_frame_tag :modal do %>
+  <%= render "form", role: @role,
+        url: role_path(@role), method: :patch,
+        title: "Modifier le rôle",
+        submit_label: "Enregistrer" %>
+<% end %>

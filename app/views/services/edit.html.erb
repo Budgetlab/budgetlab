@@ -1,0 +1,6 @@
+<%= turbo_frame_tag :modal do %>
+  <%= render "form", service: @service,
+        url: service_path(@service), method: :patch,
+        title: "Modifier le service",
+        submit_label: "Enregistrer" %>
+<% end %>

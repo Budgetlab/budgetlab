@@ -1,0 +1,44 @@
+fr:
+  activerecord:
+    models:
+      agent:
+        one: agent
+        other: agents
+      habilitation:
+        one: habilitation
+        other: habilitations
+      role:
+        one: rôle
+        other: rôles
+      service:
+        one: service
+        other: services
+    attributes:
+      agent:
+        email: courriel
+        given_name: prénom
+        usual_name: nom
+        status: statut
+      habilitation:
+        application: application
+        agent: agent
+        agent_id: agent
+        role: rôle
+        role_id: rôle
+        service: service
+        service_id: service
+        gestionnaire: gestionnaire
+        active: actif
+      role:
+        application: application
+        code: code
+        libelle: libellé
+      service:
+        application: application
+        libelle: libellé
+    errors:
+      models:
+        habilitation:
+          attributes:
+            agent_id:
+              taken: a déjà une habilitation sur cette application
