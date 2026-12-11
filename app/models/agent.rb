@@ -18,6 +18,16 @@ class Agent < ApplicationRecord
 
   scope :active, -> { where(status: "active") }
 
+  # Colonnes et associations filtrables dans le back-office (Ransack / ActiveAdmin)
+  def self.ransackable_attributes(_auth_object = nil)
+    %w[id email status given_name usual_name organization_label proconnect_sub
+       last_sign_in_at created_at updated_at]
+  end
+
+  def self.ransackable_associations(_auth_object = nil)
+    %w[habilitations services]
+  end
+
   def display_name
     [given_name, usual_name].compact_blank.join(" ").presence || email
   end

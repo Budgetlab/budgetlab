@@ -19,8 +19,8 @@ end
 roles = {
   "budgetlab" => { "utilisateur" => "Utilisateur", "administrateur" => "Administrateur" },
   "anaco"     => { "valideur" => "Valideur", "instructeur" => "Instructeur", "lecteur" => "Lecteur" },
-  "opera"     => { "valideur" => "Valideur", "instructeur" => "Instructeur", "lecteur" => "Lecteur" },
-  "repere3"   => { "valideur" => "Valideur", "instructeur" => "Instructeur", "lecteur" => "Lecteur" }
+  "opera"     => { "administrateur" => "Administrateur", "lecteur" => "Lecteur" },
+  "repere3"   => { "administrateur" => "Administrateur", "lecteur" => "Lecteur" }
 }
 roles.each do |application, definitions|
   definitions.each do |code, libelle|

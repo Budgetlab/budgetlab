@@ -24,4 +24,16 @@ class ApplicationController < ActionController::Base
 
     redirect_to profil_path, alert: "Accès réservé aux administrateurs."
   end
+
+  # Garde du back-office ActiveAdmin (/admin), cf. config/initializers/active_admin.rb
+  def authenticate_admin_user!
+    return require_login unless agent_signed_in?
+
+    require_admin
+  end
+
+  # Locale du back-office ActiveAdmin (config.around_action dans l'initializer)
+  def with_admin_locale(&)
+    I18n.with_locale(:fr, &)
+  end
 end

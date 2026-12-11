@@ -50,6 +50,11 @@ gem 'dotenv-rails', '~> 2.7', '>= 2.7.6'
 # Authentification ProConnect (OpenID Connect)
 gem 'omniauth_openid_connect', '~> 0.8.0'
 gem 'omniauth-rails_csrf_protection', '~> 1.0'
+
+# Back-office d'administration [https://activeadmin.info]
+gem 'activeadmin', '~> 3.5'
+# Traductions françaises de Rails (dates, messages d'erreur) utilisées par le back-office
+gem 'rails-i18n', '~> 8.0'
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 # gem "image_processing", "~> 1.2"
 

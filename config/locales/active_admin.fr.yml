@@ -1,0 +1,67 @@
+# Libellés du back-office ActiveAdmin (/admin), affiché en français.
+fr:
+  activerecord:
+    models:
+      agent:
+        one: Agent
+        other: Agents
+      habilitation:
+        one: Habilitation
+        other: Habilitations
+      role:
+        one: Rôle
+        other: Rôles
+      service:
+        one: Service
+        other: Services
+    attributes:
+      agent:
+        email: Courriel
+        status: Statut
+        given_name: Prénom
+        usual_name: Nom
+        organization_label: Organisation
+        proconnect_sub: Identifiant ProConnect (sub)
+        last_sign_in_at: Dernière connexion
+        created_at: Créé le
+        updated_at: Modifié le
+        habilitations: Habilitations
+        services: Services
+      habilitation:
+        agent: Agent
+        application: Application
+        role: Rôle
+        service: Service
+        gestionnaire: Gestionnaire
+        granted_by: Attribuée par
+        active: Active
+        created_at: Créée le
+        updated_at: Modifiée le
+      role:
+        application: Application
+        code: Code
+        libelle: Libellé
+        habilitations: Habilitations
+        created_at: Créé le
+        updated_at: Modifié le
+      service:
+        application: Application
+        libelle: Libellé
+        habilitations: Habilitations
+        created_at: Créé le
+        updated_at: Modifié le
+    values:
+      agent:
+        status:
+          pending: En attente
+          active: Actif
+          disabled: Désactivé
+  active_admin:
+    scopes:
+      pending: En attente
+      active: Actifs
+      disabled: Désactivés
+      inactive: Inactives
+    hints:
+      habilitation:
+        role: Le rôle doit appartenir à la même application que l'habilitation.
