@@ -20,12 +20,23 @@
         <h1 class="fr-mb-1v">
           <%= @own_profile ? "Bonjour #{@agent.display_name}" : @agent.display_name %>
         </h1>
-        <p class="fr-text--sm fr-mb-4w">
+        <p class="fr-text--sm fr-mb-2w">
           <%= @agent.email %>
           <% if @agent.admin? %>
             <span class="fr-badge fr-badge--sm fr-badge--purple-glycine fr-badge--no-icon fr-ml-1w">Administrateur BudgetLab</span>
           <% end %>
         </p>
+
+        <% if @can_manage && !@own_profile %>
+          <% unless @agent.habilitations.exists? %>
+            <%= button_to "Supprimer cet agent", agent_path(@agent), method: :delete,
+                          class: "fr-btn fr-btn--sm fr-btn--secondary fr-icon-delete-line fr-btn--icon-left",
+                          form: { class: "fr-mb-4w",
+                                  data: { turbo: false, controller: "confirm",
+                                          "confirm-message-value": "Supprimer définitivement l'agent #{@agent.display_name} ? Cette action est irréversible.",
+                                          action: "submit->confirm#check" } } %>
+          <% end %>
+        <% end %>
       </div>
     </div>
 
@@ -270,55 +281,68 @@
                       class: "fr-btn fr-icon-add-line fr-btn--icon-left",
                       aria: { controls: "admin-modal" }, data: { turbo_frame: "modal", fr_opened: false } %>
               </div>
-              <div class="fr-table fr-table--bordered">
-                <table>
-                  <caption class="fr-sr-only">Liste de tous les agents connus</caption>
-                  <thead>
-                  <tr>
-                    <th scope="col">Agent</th>
-                    <th scope="col">Organisme</th>
-                    <th scope="col">Habilitations</th>
-                    <th scope="col">Dernière connexion</th>
-                    <th scope="col"></th>
-                  </tr>
-                  </thead>
-                  <tbody>
-                  <% @agents.each do |agent| %>
-                    <tr>
-                      <td>
-                        <span class="fr-text--bold"><%= agent.display_name %></span><br>
-                        <span class="fr-text--sm fr-text-mention--grey"><%= agent.email %></span>
-                      </td>
-                      <td><%= agent.organization_label.presence || "—" %></td>
 
-                      <td>
-                        <% apps = agent.habilitations.select(&:active).map(&:application).uniq.sort %>
-                        <% if apps.any? %>
-                          <ul class="fr-tags-group">
-                            <% apps.each do |app| %>
-                              <li><p class="fr-tag fr-tag--sm"><%= app %></p></li>
-                            <% end %>
-                          </ul>
-                        <% else %>
-                          <span class="fr-text-mention--grey">—</span>
-                        <% end %>
-                      </td>
-                      <td>
-                        <% if agent.last_sign_in_at %>
-                          <%= agent.last_sign_in_at.strftime("%d/%m/%Y") %>
-                        <% else %>
-                          <span class="fr-badge fr-badge--new fr-badge--sm fr-badge--no-icon">Jamais</span>
-                        <% end %>
-                      </td>
-                      <td>
-                        <%= link_to "Ouvrir la fiche", agent_path(agent),
-                                    class: "fr-link fr-icon-arrow-right-line fr-link--icon-right" %>
-                      </td>
-                    </tr>
-                  <% end %>
-                  </tbody>
-                </table>
-              </div>
+              <%= form_with url: agents_path, method: :get, class: "fr-mb-2w",
+                            data: { turbo_frame: "agents-table", controller: "auto-submit" } do |f| %>
+                <div class="fr-grid-row fr-grid-row--gutters fr-grid-row--bottom">
+                  <div class="fr-col-12 fr-col-md-5">
+                    <div class="fr-search-bar" role="search">
+                      <label class="fr-label" for="agents-q">Rechercher un agent</label>
+                      <%= f.search_field :q, value: params[:q], id: "agents-q", class: "fr-input",
+                                         placeholder: "Nom ou email",
+                                         data: { action: "input->auto-submit#debounce" } %>
+                      <button class="fr-btn" title="Rechercher" type="submit">Rechercher</button>
+                    </div>
+                  </div>
+                  <div class="fr-col-12 fr-col-md-4">
+                    <div class="fr-select-group">
+                      <label class="fr-label" for="agents-org">Organisme</label>
+                      <%= f.select :org,
+                                   options_for_select(@organizations, params[:org]),
+                                   { include_blank: "Tous les organismes" },
+                                   class: "fr-select", id: "agents-org",
+                                   data: { action: "change->auto-submit#submit" } %>
+                    </div>
+                  </div>
+                  <div class="fr-col-12 fr-col-md-3">
+                    <div class="fr-select-group">
+                      <label class="fr-label" for="agents-sort">Connexion</label>
+                      <%= f.select :sort,
+                                   options_for_select(
+                                     [["Plus récentes d'abord", "recent"],
+                                      ["Plus anciennes d'abord", "old"],
+                                      ["Jamais connectés", "never"]],
+                                     params[:sort].presence || "recent"
+                                   ),
+                                   {}, class: "fr-select", id: "agents-sort",
+                                   data: { action: "change->auto-submit#submit" } %>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="fr-mt-2w">
+                  <p class="fr-label fr-mb-1w" id="agents-apps-legend">Habilité sur</p>
+                  <ul class="fr-tags-group" aria-labelledby="agents-apps-legend">
+                    <% ApplicationRecord::APPLICATIONS.reject { |a| a == "budgetlab" }.each do |app| %>
+                      <% on = Array(params[:apps]).include?(app) %>
+                      <li>
+                        <%= check_box_tag "apps[]", app, on, id: "app-#{app}", hidden: true %>
+                        <button type="button" class="fr-tag "
+                                aria-pressed="<%= on %>" aria-controls="app-<%= app %>"
+                                data-action="auto-submit#toggleApp"><%= app %></button>
+                      </li>
+                    <% end %>
+                  </ul>
+                </div>
+
+                <button type="button"
+                        class="fr-btn fr-btn--tertiary fr-btn--sm fr-icon-refresh-line fr-btn--icon-left fr-mt-1w"
+                        data-action="auto-submit#reset">
+                  Réinitialiser les filtres
+                </button>
+              <% end %>
+
+              <%= render "agents_table", agents: @agents %>
 
             </div>
 

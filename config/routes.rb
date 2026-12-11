@@ -20,7 +20,7 @@ Rails.application.routes.draw do
   # Référentiels et agents (gestion réservée aux administrateurs budgetlab, cf. before_action)
   resources :services, only: %i[new create edit update destroy]
   resources :roles, only: %i[new create edit update destroy]
-  resources :agents, only: %i[new show create] do
+  resources :agents, only: %i[index new show create destroy] do
     resources :habilitations, only: %i[new create edit update]
   end
 

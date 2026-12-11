@@ -18,6 +18,20 @@ class Agent < ApplicationRecord
 
   scope :active, -> { where(status: "active") }
 
+  # Filtres de l'annuaire admin (onglet Agents).
+  scope :in_organization, ->(org) { where(organization_label: org) }
+  scope :never_connected, -> { where(last_sign_in_at: nil) }
+  # Agents ayant au moins une habilitation active sur l'une des applications données (OU).
+  scope :habilitated_on, ->(apps) {
+    joins(:habilitations).where(habilitations: { active: true, application: apps }).distinct
+  }
+
+  # Recherche plein-texte sur le nom et le courriel (insensible à la casse).
+  def self.matching(query)
+    term = "%#{sanitize_sql_like(query.to_s.strip)}%"
+    where("email ILIKE :t OR given_name ILIKE :t OR usual_name ILIKE :t", t: term)
+  end
+
   # Colonnes et associations filtrables dans le back-office (Ransack / ActiveAdmin)
   def self.ransackable_attributes(_auth_object = nil)
     %w[id email status given_name usual_name organization_label proconnect_sub

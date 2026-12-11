@@ -4,9 +4,15 @@
 # réservée aux admins) et création d'un agent.
 class AgentsController < ApplicationController
   before_action :require_login
-  before_action :require_admin, only: %i[new create]
+  before_action :require_admin, only: %i[index new create destroy]
 
   PANEL = "tab-agents-panel"
+
+  # Tableau des agents filtré, rendu dans le turbo_frame « agents-table ».
+  def index
+    @agents = filtered_agents
+    render partial: "agents_table", locals: { agents: @agents }
+  end
 
   # Formulaire d'ajout d'agent chargé dans la modale (turbo_frame :modal).
   def new
@@ -49,7 +55,8 @@ class AgentsController < ApplicationController
       # Référentiels pour les onglets Services / Rôles.
       @services_by_app = Service.order(:application, :libelle).group_by(&:application)
       @roles_by_app = Role.order(:application, :code).group_by(&:application)
-      @agents = Agent.includes(:habilitations).order(:usual_name, :email)
+      @agents = filtered_agents
+      @organizations = organization_options
       # Nombre d'habilitations actives par service / par rôle (clé = id).
       @active_hab_by_service = Habilitation.active.where.not(service_id: nil).group(:service_id).count
       @active_hab_by_role = Habilitation.active.group(:role_id).count
@@ -86,7 +93,49 @@ class AgentsController < ApplicationController
     redirect_to profil_path(anchor: PANEL), alert: e.record.errors.full_messages.to_sentence
   end
 
+  # Supprime un agent, uniquement s'il ne possède aucune habilitation.
+  def destroy
+    agent = Agent.find(params[:id])
+
+    if agent == current_agent
+      redirect_to(profil_path(anchor: PANEL), alert: "Vous ne pouvez pas supprimer votre propre compte.") and return
+    end
+    if agent.habilitations.exists?
+      redirect_to(agent_path(agent),
+                  alert: "Impossible de supprimer un agent qui possède des habilitations.") and return
+    end
+
+    email = agent.email
+    agent.destroy
+    redirect_to profil_path(anchor: PANEL), notice: "Agent « #{email} » supprimé."
+  end
+
   private
+
+  # Applique les filtres de l'onglet Agents (recherche, organisme, apps, tri / jamais connecté).
+  def filtered_agents
+    scope = Agent.includes(:habilitations)
+    scope = scope.matching(params[:q]) if params[:q].present?
+    scope = scope.in_organization(params[:org]) if params[:org].present?
+
+    apps = Array(params[:apps]).select(&:present?) & ApplicationRecord::APPLICATIONS
+    scope = scope.habilitated_on(apps) if apps.any?
+
+    case params[:sort]
+    when "never"
+      scope.never_connected.order(:usual_name, :email)
+    when "old"
+      scope.order(Arel.sql("last_sign_in_at ASC NULLS LAST"), :usual_name, :email)
+    else
+      scope.order(Arel.sql("last_sign_in_at DESC NULLS LAST"), :usual_name, :email)
+    end
+  end
+
+  # Organismes distincts pour le menu déroulant.
+  def organization_options
+    Agent.where.not(organization_label: [nil, ""])
+         .distinct.order(:organization_label).pluck(:organization_label)
+  end
 
   def agent_params
     params.require(:agent).permit(:email, :given_name, :usual_name)

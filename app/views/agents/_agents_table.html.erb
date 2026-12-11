@@ -1,0 +1,64 @@
+<%# Tableau des agents, rafraîchi en place par le formulaire de filtres. %>
+<%# locals : agents %>
+<%= turbo_frame_tag "agents-table" do %>
+  <p class="fr-text--sm fr-text-mention--grey fr-mb-1w">
+    <%= agents.size %> agent<%= "s" if agents.size > 1 %>
+  </p>
+  <div class="fr-table fr-table--bordered fr-table--multiline">
+    <table>
+      <caption class="fr-sr-only">Liste des agents correspondant aux filtres</caption>
+      <thead>
+      <tr>
+        <th scope="col">Agent</th>
+        <th scope="col">Organisme</th>
+        <th scope="col">Habilitations</th>
+        <th scope="col">Dernière connexion</th>
+        <th scope="col"></th>
+      </tr>
+      </thead>
+      <tbody>
+      <% if agents.empty? %>
+        <tr>
+          <td colspan="5">
+            <span class="fr-text-mention--grey">Aucun agent ne correspond à ces filtres.</span>
+          </td>
+        </tr>
+      <% else %>
+        <% agents.each do |agent| %>
+          <tr>
+            <td>
+              <span class="fr-text--bold"><%= agent.display_name %></span><br>
+              <span class="fr-text--sm fr-text-mention--grey"><%= agent.email %></span>
+            </td>
+            <td><%= agent.organization_label.presence || "—" %></td>
+            <td>
+              <% apps = agent.habilitations.select(&:active).map(&:application).uniq.sort %>
+              <% if apps.any? %>
+                <ul class="fr-tags-group">
+                  <% apps.each do |app| %>
+                    <li><p class="fr-tag fr-tag--sm"><%= app %></p></li>
+                  <% end %>
+                </ul>
+              <% else %>
+                <span class="fr-text-mention--grey">—</span>
+              <% end %>
+            </td>
+            <td>
+              <% if agent.last_sign_in_at %>
+                <%= agent.last_sign_in_at.strftime("%d/%m/%Y") %>
+              <% else %>
+                <span class="fr-badge fr-badge--new fr-badge--sm fr-badge--no-icon">Jamais</span>
+              <% end %>
+            </td>
+            <td>
+              <%= link_to "Ouvrir la fiche", agent_path(agent),
+                          class: "fr-link fr-icon-arrow-right-line fr-link--icon-right",
+                          data: { turbo_frame: "_top" } %>
+            </td>
+          </tr>
+        <% end %>
+      <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

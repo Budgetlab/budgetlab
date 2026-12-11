@@ -7,7 +7,7 @@
         <div class="fr-modal__header">
           <button type="button" class="fr-btn--close fr-btn" aria-controls="admin-modal" title="Fermer">Fermer</button>
         </div>
-        <%= form_with url: agents_path, method: :post,
+        <%= form_with scope: :agent, url: agents_path, method: :post,
               data: { turbo: false, controller: "dependent-select",
                       "dependent-select-services-value": hab_ref[:services],
                       "dependent-select-roles-value": hab_ref[:roles] } do |f| %>
@@ -18,22 +18,24 @@
               courriel).</p>
 
             <div class="fr-input-group">
-              <label class="fr-label" for="agent_email">Courriel professionnel</label>
-              <input class="fr-input" type="email" name="agent[email]" id="agent_email" required>
+              <%= f.label :email, "Email professionnel", class: "fr-label" %>
+              <%= f.email_field :email, class: "fr-input", required: true %>
             </div>
             <div class="fr-grid-row fr-grid-row--gutters">
               <div class="fr-col-12 fr-col-md-6">
                 <div class="fr-input-group">
-                  <label class="fr-label" for="agent_given_name">Prénom
-                    <span class="fr-hint-text">(facultatif)</span></label>
-                  <input class="fr-input" type="text" name="agent[given_name]" id="agent_given_name">
+                  <%= f.label :given_name, class: "fr-label" do %>
+                    Prénom <span class="fr-hint-text">(facultatif)</span>
+                  <% end %>
+                  <%= f.text_field :given_name, class: "fr-input" %>
                 </div>
               </div>
               <div class="fr-col-12 fr-col-md-6">
                 <div class="fr-input-group">
-                  <label class="fr-label" for="agent_usual_name">Nom
-                    <span class="fr-hint-text">(facultatif)</span></label>
-                  <input class="fr-input" type="text" name="agent[usual_name]" id="agent_usual_name">
+                  <%= f.label :usual_name, class: "fr-label" do %>
+                    Nom <span class="fr-hint-text">(facultatif)</span>
+                  <% end %>
+                  <%= f.text_field :usual_name, class: "fr-input" %>
                 </div>
               </div>
             </div>
