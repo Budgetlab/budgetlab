@@ -58,37 +58,25 @@ class Agent < ApplicationRecord
                  .exists?
   end
 
-  # Crée ou met à jour l'agent à partir du retour ProConnect (OmniAuth).
-  def self.from_omniauth(auth)
+  # Connexion ProConnect : on NE crée JAMAIS d'agent ici. Seul un agent déjà
+  # présent (par proconnect_sub ou courriel) et non désactivé peut se connecter ;
+  # sa fiche est alors complétée avec l'identité ProConnect. Sinon → nil (accès refusé).
+  def self.find_and_update_from_omniauth(auth)
     claims = (auth.extra&.raw_info || {}).to_h.with_indifferent_access
     sub    = auth.uid.presence || claims[:sub]
     email  = (claims[:email] || auth.info&.email).to_s.strip.downcase
 
     agent = (find_by(proconnect_sub: sub) if sub.present?)
     agent ||= (find_by(email: email) if email.present?)
-    agent ||= new
+    return nil if agent.nil? || agent.status == "disabled"
 
     agent.proconnect_sub     = sub if sub.present?
-    agent.email              = email if email.present?
     agent.given_name         = claims[:given_name]
     agent.usual_name         = claims[:usual_name]
     agent.organization_label = claims[:organization_label]
     agent.last_sign_in_at    = Time.current
     agent.status             = "active"
     agent.save!
-    agent.bootstrap_admin_if_first!
     agent
-  end
-
-  # Amorçage : le tout premier agent connecté devient administrateur budgetlab
-  # (sinon personne ne pourrait attribuer la première habilitation).
-  def bootstrap_admin_if_first!
-    admin_role = Role.find_by(application: "budgetlab", code: "administrateur")
-    return if admin_role.nil?
-    return if Habilitation.joins(:role)
-                          .where(application: "budgetlab", roles: { code: "administrateur" })
-                          .exists?
-
-    habilitations.create!(application: "budgetlab", role: admin_role, gestionnaire: true, active: true)
   end
 end

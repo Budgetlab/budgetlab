@@ -24,6 +24,12 @@ Rails.application.config.middleware.use OmniAuth::Builder do
            uid_field: "sub",
            client_auth_method: :post, # ProConnect attend client_secret_post
            pkce: false,
+           # Le gem intercepte tout chemin commençant par "<request_path>/logout"
+           # (ici /auth/proconnect/logout...) et redirige vers end_session avant le
+           # routing Rails — ce qui détournait notre callback de déconnexion
+           # /auth/proconnect/logout/callback. On gère le RP-logout nous-mêmes dans
+           # Sessions#destroy, donc on neutralise ce handler avec un chemin inutilisé.
+           logout_path: "/_rp_logout_unused",
            client_options: {
              identifier: ENV["PROCONNECT_CLIENT_ID"],
              secret: ENV["PROCONNECT_CLIENT_SECRET"],
