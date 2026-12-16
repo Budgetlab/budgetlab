@@ -24,6 +24,17 @@ Rails.application.routes.draw do
     resources :habilitations, only: %i[new create edit update]
   end
 
+  # API interne consommée par les applications satellites (anaco, opera, repere3).
+  # Introspection : l'appli relaie le cookie de session budgetlab, on renvoie
+  # l'identité + l'habilitation de l'agent pour l'application demandée (?app=).
+  namespace :api do
+    get 'agents/me', to: 'agents#me'
+    # Gestion déléguée des habilitations (écran « Gérer les utilisateurs » des
+    # applis) : scopée au périmètre gestionnaire (application + service) de
+    # l'appelant ; l'admin budgetlab agit sans filtre de service.
+    resources :habilitations, only: %i[index create update destroy]
+  end
+
   get '/mentions-legales', to: 'pages#mentions_legales'
   get '/donnees-personnelles', to: 'pages#donnees_personnelles'
   get '/accessibilite', to: 'pages#accessibilite'
