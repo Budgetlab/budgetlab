@@ -5,9 +5,9 @@
 
 # Services par application (budgetlab n'a pas de service).
 services = {
-  "anaco"   => ["DCB Economie", "DCB Agriculture"],
-  "opera"   => ["DCB Economie", "DCB Agriculture"],
-  "repere3" => ["DCB Economie", "DCB Agriculture"]
+  "anaco"   => ["DCB Economie", "Direction du budget"],
+  "opera"   => ["DCB Economie", "Direction du budget"],
+  "repere3" => ["DCB Economie", "Direction du budget"]
 }
 services.each do |application, libelles|
   libelles.each do |libelle|
@@ -17,8 +17,8 @@ end
 
 # Rôles par application (code technique stable + libellé affiché).
 roles = {
-  "budgetlab" => { "utilisateur" => "Utilisateur", "administrateur" => "Administrateur" },
-  "anaco"     => { "valideur" => "Valideur", "instructeur" => "Instructeur", "lecteur" => "Lecteur" },
+  "budgetlab" => { "administrateur" => "Administrateur" },
+  "anaco"     => { "administrateur" => "Administrateur", "valideur" => "Valideur", "instructeur" => "Instructeur", "lecteur" => "Lecteur" },
   "opera"     => { "administrateur" => "Administrateur", "lecteur" => "Lecteur" },
   "repere3"   => { "administrateur" => "Administrateur", "lecteur" => "Lecteur" }
 }

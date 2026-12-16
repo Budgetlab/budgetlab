@@ -28,6 +28,19 @@ steps:
       ]
     secretEnv: ["RAILS_KEY"]
 
+  # Amorçage des référentiels + premier admin (BOOTSTRAP_ADMIN_EMAIL vient de .env).
+  # Idempotent (db/seeds.rb utilise find_or_create_by!). À retirer après le 1er
+  # déploiement réussi si tu ne veux plus le rejouer à chaque build.
+  - id: "seed data"
+    name: "gcr.io/google-appengine/exec-wrapper"
+    entrypoint: "bash"
+    args:
+      [
+        "-c",
+        "/buildstep/execute.sh -i gcr.io/${PROJECT_ID}/${_SERVICE_NAME} -s ${PROJECT_ID}:${_REGION}:${_INSTANCE_NAME} -e RAILS_MASTER_KEY=$$RAILS_KEY -- bundle exec rails db:seed"
+      ]
+    secretEnv: ["RAILS_KEY"]
+
 substitutions:
   _REGION: europe-west1
   _SERVICE_NAME: budgetlab

@@ -78,13 +78,14 @@ class SessionsController < ApplicationController
   # Construit l'URL de fin de session ProConnect (RP-initiated logout), ou nil si
   # on n'a pas d'id_token (impossible de déconnecter proprement le fournisseur).
   def proconnect_logout_url(id_token)
-    return nil if id_token.blank? || ENV["PROCONNECT_ISSUER"].blank?
+    issuer = Proconnect.issuer
+    return nil if id_token.blank? || issuer.blank?
 
     query = {
       id_token_hint: id_token,
-      post_logout_redirect_uri: ENV["PROCONNECT_POST_LOGOUT_REDIRECT_URI"],
+      post_logout_redirect_uri: Proconnect.post_logout_redirect_uri,
       state: SecureRandom.hex(32)
     }.to_query
-    "#{ENV['PROCONNECT_ISSUER']}/session/end?#{query}"
+    "#{issuer}/session/end?#{query}"
   end
 end

@@ -2,13 +2,15 @@
 
 # Authentification ProConnect (OpenID Connect) — budgetlab, fournisseur de service.
 # Les endpoints sont récupérés par discovery depuis l'issuer.
-# Les secrets proviennent de variables d'environnement (voir .env, non commité).
+# La configuration est résolue par Proconnect (ENV en priorité, puis credentials
+# chiffrés) : voir lib/proconnect.rb.
 
 require Rails.root.join("lib/omniauth/strategies/proconnect")
+require Rails.root.join("lib/proconnect")
 
 proconnect_host =
   begin
-    URI(ENV.fetch("PROCONNECT_ISSUER", "https://fca.integ01.dev-agentconnect.fr/api/v2")).host
+    URI(Proconnect.issuer || "https://fca.integ01.dev-agentconnect.fr/api/v2").host
   rescue URI::InvalidURIError
     "fca.integ01.dev-agentconnect.fr"
   end
@@ -17,7 +19,7 @@ Rails.application.config.middleware.use OmniAuth::Builder do
   # Stratégie dédiée (décode le userinfo JWT signé de ProConnect) — voir
   # lib/omniauth/strategies/proconnect.rb
   provider :proconnect,
-           issuer: ENV["PROCONNECT_ISSUER"],
+           issuer: Proconnect.issuer,
            discovery: true,
            scope: %i[openid given_name usual_name email siret uid idp_id organization_label],
            response_type: :code,
@@ -31,9 +33,9 @@ Rails.application.config.middleware.use OmniAuth::Builder do
            # Sessions#destroy, donc on neutralise ce handler avec un chemin inutilisé.
            logout_path: "/_rp_logout_unused",
            client_options: {
-             identifier: ENV["PROCONNECT_CLIENT_ID"],
-             secret: ENV["PROCONNECT_CLIENT_SECRET"],
-             redirect_uri: ENV["PROCONNECT_REDIRECT_URI"],
+             identifier: Proconnect.client_id,
+             secret: Proconnect.client_secret,
+             redirect_uri: Proconnect.redirect_uri,
              scheme: "https",
              host: proconnect_host,
              port: 443
